@@ -1,0 +1,48 @@
+# Python / virtualenvs
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Compiled extensions
+*.so
+*.pyd
+*.o
+*.obj
+*.lib
+*.exp
+
+# Caches & tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+junit*.xml
+
+# Profiling outputs
+*.nsys-rep
+*.ncu-rep
+*.qdstrm
+*.sqlite
+
+# Environment / secrets
+.env
+.env.*
+
+# Generated artifacts (keep directory markers)
+results/*.json
+results/*.csv
+figures/*.png
+figures/*.pdf
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
