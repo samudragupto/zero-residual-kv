@@ -3,7 +3,7 @@ SHELL := /bin/bash
 HF_HOME ?= /mnt/d/hf_cache
 UV_CACHE_DIR ?= /mnt/d/uv_cache
 PIP_CACHE_DIR ?= /mnt/d/pip_cache
-TMPDIR ?= /mnt/d/tmp
+TMPDIR ?= /tmp
 CUDA_HOME ?= $(HOME)/.local/cuda-12.4
 TORCH_CUDA_ARCH_LIST := 8.9
 VENV ?= $(HOME)/.venvs/zero-residual-kv
@@ -38,7 +38,11 @@ install:
 	fi
 
 build-cuda:
-	ZRKV_BUILD_CUDA=1 TORCH_CUDA_ARCH_LIST=8.9 $(PYTHON) -m pip install --no-build-isolation --no-deps -e .
+	@if command -v uv >/dev/null 2>&1; then \
+		ZRKV_BUILD_CUDA=1 TORCH_CUDA_ARCH_LIST=8.9 uv pip install --python "$(PYTHON)" --no-build-isolation --no-deps -e .; \
+	else \
+		ZRKV_BUILD_CUDA=1 TORCH_CUDA_ARCH_LIST=8.9 $(PYTHON) -m pip install --no-build-isolation --no-deps -e .; \
+	fi
 
 lock:
 	@if command -v uv >/dev/null 2>&1; then \
