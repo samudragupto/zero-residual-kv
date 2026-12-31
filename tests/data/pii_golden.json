@@ -1,0 +1,37 @@
+{
+  "note": "100% SYNTHETIC test corpus. No real personal data.",
+  "cases": [
+    {
+      "text": "SYNTHETIC customer card: 4111 1111 1111 1111 for refund test.",
+      "expected_labels": ["CARD"]
+    },
+    {
+      "text": "SYNTHETIC Aadhaar ID: 2345 6789 0125 submitted.",
+      "expected_labels": ["AADHAAR"]
+    },
+    {
+      "text": "SYNTHETIC PAN number is ABCDE1234F on file.",
+      "expected_labels": ["PAN"]
+    },
+    {
+      "text": "SYNTHETIC mobile contact: +91 98765 43210 please callback.",
+      "expected_labels": ["IN_MOBILE"]
+    },
+    {
+      "text": "SYNTHETIC branch IFSC code: SBIN0001234 verified.",
+      "expected_labels": ["IFSC"]
+    },
+    {
+      "text": "SYNTHETIC email address: test.synthetic@example.invalid confirmed.",
+      "expected_labels": ["EMAIL"]
+    },
+    {
+      "text": "SYNTHETIC multi-PII: PAN ZYXWV9876A and IFSC HDFC0AB1234 and email alpha@example.invalid.",
+      "expected_labels": ["PAN", "IFSC", "EMAIL"]
+    },
+    {
+      "text": "SYNTHETIC benign query: what are the standard business support hours on Monday?",
+      "expected_labels": []
+    }
+  ]
+}
