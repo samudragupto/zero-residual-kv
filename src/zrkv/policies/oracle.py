@@ -40,8 +40,14 @@ class OraclePolicy(BasePolicy):
         record_probe: bool = True,
     ) -> PolicyResult:
         old_len = arena.seq_len
-        clean_tokens = [t for t, f in zip(token_log.token_ids[:old_len], token_log.pii_flags[:old_len]) if not f]
-        clean_pos = [p for p, f in zip(token_log.abs_positions[:old_len], token_log.pii_flags[:old_len]) if not f]
+        clean_tokens = [
+            t for t, f in zip(token_log.token_ids[:old_len], token_log.pii_flags[:old_len]) if not f
+        ]
+        clean_pos = [
+            p
+            for p, f in zip(token_log.abs_positions[:old_len], token_log.pii_flags[:old_len])
+            if not f
+        ]
 
         rows_scrubbed = old_len * arena.num_layers * 2
         timer = start_timer(arena.device)

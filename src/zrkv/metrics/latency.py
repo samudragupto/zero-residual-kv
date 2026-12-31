@@ -80,7 +80,9 @@ def measure_ttft_and_decode(
 
     n_prompt = len(prompt_token_ids)
     ids_p = torch.tensor([prompt_token_ids], dtype=torch.long, device=dev)
-    pos_p = torch.tensor([list(range(saved_next_pos, saved_next_pos + n_prompt))], dtype=torch.long, device=dev)
+    pos_p = torch.tensor(
+        [list(range(saved_next_pos, saved_next_pos + n_prompt))], dtype=torch.long, device=dev
+    )
 
     km_p = (
         torch.cat([base_mask, torch.ones(n_prompt, dtype=torch.bool, device=dev)])

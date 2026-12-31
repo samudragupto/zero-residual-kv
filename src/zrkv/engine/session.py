@@ -210,15 +210,22 @@ class Session:
                 return self.last_logits[:, -1, :].float()
             # Run stateless forward over surviving sequence (preserving gap positions).
             if self.use_key_mask:
-                ids = [t for t, f in zip(self.token_log.token_ids, self.token_log.pii_flags) if not f]
-                pos = [p for p, f in zip(self.token_log.abs_positions, self.token_log.pii_flags) if not f]
+                ids = [
+                    t for t, f in zip(self.token_log.token_ids, self.token_log.pii_flags) if not f
+                ]
+                pos = [
+                    p
+                    for p, f in zip(self.token_log.abs_positions, self.token_log.pii_flags)
+                    if not f
+                ]
             else:
                 ids = self.token_log.token_ids
                 pos = self.token_log.abs_positions
             ids_t = torch.tensor([ids], dtype=torch.long, device=self.engine.device)
             pos_t = torch.tensor([pos], dtype=torch.long, device=self.engine.device)
             with torch.no_grad():
-                return self.engine.model(ids_t, position_ids=pos_t)[:, -1, :].float()
+                res: torch.Tensor = self.engine.model(ids_t, position_ids=pos_t)[:, -1, :].float()
+                return res
 
         # Non-destructive probe: write probe tokens starting at `saved_len`, restore afterwards.
         saved_len = self.arena.seq_len
@@ -248,7 +255,8 @@ class Session:
         self.arena.kv[:, :, saved_len : saved_len + n].zero_()
         self.arena.seq_len = saved_len
         self.arena.next_abs_pos = saved_next_pos
-        return out
+        res_out: torch.Tensor = out
+        return res_out
 
     def generate_greedy(
         self,
@@ -270,7 +278,9 @@ class Session:
         generated: list[int] = []
         cur_slot = saved_len
         cur_pos = saved_next_pos
-        base_mask = self.arena.live_key_mask(end_slot=saved_len).clone() if self.use_key_mask else None
+        base_mask = (
+            self.arena.live_key_mask(end_slot=saved_len).clone() if self.use_key_mask else None
+        )
         extra_live = 0
 
         with torch.no_grad():
@@ -282,7 +292,12 @@ class Session:
                 )
                 extra_live += n
                 km = (
-                    torch.cat([base_mask, torch.ones(extra_live, dtype=torch.bool, device=self.engine.device)])
+                    torch.cat(
+                        [
+                            base_mask,
+                            torch.ones(extra_live, dtype=torch.bool, device=self.engine.device),
+                        ]
+                    )
                     if base_mask is not None
                     else None
                 )
@@ -304,7 +319,12 @@ class Session:
                 pos_t = torch.tensor([[cur_pos]], dtype=torch.long, device=self.engine.device)
                 extra_live += 1
                 km = (
-                    torch.cat([base_mask, torch.ones(extra_live, dtype=torch.bool, device=self.engine.device)])
+                    torch.cat(
+                        [
+                            base_mask,
+                            torch.ones(extra_live, dtype=torch.bool, device=self.engine.device),
+                        ]
+                    )
                     if base_mask is not None
                     else None
                 )
@@ -379,7 +399,9 @@ class SecureKVEngine:
             cache_dir=cache_dir,
         )
         tokenizer = load_tokenizer(model_id, cache_dir=cache_dir)
-        return cls(model=model, tokenizer=tokenizer, max_tokens=max_tokens, device=device, dtype=dtype)
+        return cls(
+            model=model, tokenizer=tokenizer, max_tokens=max_tokens, device=device, dtype=dtype
+        )
 
     @classmethod
     def from_model(
@@ -391,7 +413,9 @@ class SecureKVEngine:
         dtype: torch.dtype = torch.float32,
     ) -> SecureKVEngine:
         """Construct engine from an in-memory model (useful for CPU unit tests)."""
-        return cls(model=model, tokenizer=tokenizer, max_tokens=max_tokens, device=device, dtype=dtype)
+        return cls(
+            model=model, tokenizer=tokenizer, max_tokens=max_tokens, device=device, dtype=dtype
+        )
 
     def new_session(self, tenant_id: int, detector: PIIDetector | None = None) -> Session:
         """Reset arena cleanly and create a new isolated tenant session."""

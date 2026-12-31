@@ -38,6 +38,8 @@ junit*.xml
 # Generated artifacts (keep directory markers)
 results/*.json
 results/*.csv
+results/*.txt
+results/smoke/
 figures/*.png
 figures/*.pdf
 

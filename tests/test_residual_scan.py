@@ -44,7 +44,9 @@ def _tiny_model(seed: int = 17) -> Qwen2Model:
 
 def test_residual_scanner_hard_gate_cpu() -> None:
     model = _tiny_model(17)
-    engine = SecureKVEngine.from_model(model, _DummyTokenizer(), max_tokens=64, device="cpu", dtype=torch.float32)
+    engine = SecureKVEngine.from_model(
+        model, _DummyTokenizer(), max_tokens=64, device="cpu", dtype=torch.float32
+    )
 
     tokens = [10, 11, 12, 88, 89, 90, 91, 20, 21, 22, 23]
     pii_flags = [0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0]
@@ -87,7 +89,9 @@ def test_metrics_utilities_cpu() -> None:
     assert bench["median_ms"] >= 0.0
 
     model = _tiny_model(17)
-    engine = SecureKVEngine.from_model(model, _DummyTokenizer(), max_tokens=64, device="cpu", dtype=torch.float32)
+    engine = SecureKVEngine.from_model(
+        model, _DummyTokenizer(), max_tokens=64, device="cpu", dtype=torch.float32
+    )
     sess = engine.new_session(tenant_id=1)
     sess.append_token_ids([1, 2, 3, 4], pii_flags=[0, 0, 0, 0])
     ppl = compute_perplexity(sess, [5, 6, 7, 8, 9])

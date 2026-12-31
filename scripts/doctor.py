@@ -10,10 +10,9 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import Tuple
 
 
-def _run_cmd(cmd: list[str]) -> Tuple[bool, str]:
+def _run_cmd(cmd: list[str]) -> tuple[bool, str]:
     try:
         proc = subprocess.run(
             cmd,
@@ -63,7 +62,9 @@ def main() -> int:
         import torch  # type: ignore
 
         torch_ver = torch.__version__
-        torch_ok = torch_ver.startswith("2.5.1") and "cu124" in (torch_ver + str(torch.version.cuda or ""))
+        torch_ok = torch_ver.startswith("2.5.1") and "cu124" in (
+            torch_ver + str(torch.version.cuda or "")
+        )
         if not torch_ok and torch_ver == "2.5.1" and (torch.version.cuda or "").startswith("12.4"):
             torch_ok = True
         all_ok &= _check(
@@ -128,7 +129,9 @@ def main() -> int:
     nsys_bin = shutil.which("nsys")
     if nsys_bin:
         nsys_ok, nsys_out = _run_cmd([nsys_bin, "--version"])
-        first_line = " | ".join(line.strip() for line in nsys_out.splitlines() if line.strip())[:120]
+        first_line = " | ".join(line.strip() for line in nsys_out.splitlines() if line.strip())[
+            :120
+        ]
         all_ok &= _check("Nsight Systems (nsys)", nsys_ok, f"{nsys_bin} -> {first_line}")
     else:
         all_ok &= _check("Nsight Systems (nsys)", False, "nsys not found on PATH")

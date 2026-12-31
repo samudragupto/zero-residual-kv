@@ -9,7 +9,6 @@ from typing import Any
 import torch
 import torch.nn.functional as F
 
-
 _OFFLINE_BENIGN_TEXT = (
     "In computer science, reproducible systems research relies on deterministic random seeds, "
     "pinned software environments, and transparent hardware reporting. Modern transformer language "

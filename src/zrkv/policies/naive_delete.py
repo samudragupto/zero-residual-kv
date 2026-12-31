@@ -80,7 +80,11 @@ class NaiveDeletePolicy(BasePolicy):
         # Compact metadata (only live prefix indices).
         if new_len > 0:
             idx = arena.idx_buf[:new_len]
-            for arr in (arena.metadata.tenant_id, arena.metadata.session_id, arena.metadata.abs_pos):
+            for arr in (
+                arena.metadata.tenant_id,
+                arena.metadata.session_id,
+                arena.metadata.abs_pos,
+            ):
                 tmp = torch.index_select(arr[:old_len], 0, idx)
                 arr[:new_len].copy_(tmp)
             for arr in (arena.metadata.pii_flag, arena.metadata.live):

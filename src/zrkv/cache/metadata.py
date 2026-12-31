@@ -108,8 +108,12 @@ class SlotMetadata:
             return
         self.tenant_id[start_slot:end_slot].fill_(tenant_id)
         self.session_id[start_slot:end_slot].fill_(session_id)
-        self.abs_pos[start_slot:end_slot].copy_(abs_positions.to(dtype=torch.int32, device=self.device))
-        self.pii_flag[start_slot:end_slot].copy_(pii_flags.to(dtype=torch.uint8, device=self.device))
+        self.abs_pos[start_slot:end_slot].copy_(
+            abs_positions.to(dtype=torch.int32, device=self.device)
+        )
+        self.pii_flag[start_slot:end_slot].copy_(
+            pii_flags.to(dtype=torch.uint8, device=self.device)
+        )
         self.live[start_slot:end_slot].fill_(1)
 
     def compact_inplace(self, keep_indices: torch.Tensor, old_len: int, new_len: int) -> None:

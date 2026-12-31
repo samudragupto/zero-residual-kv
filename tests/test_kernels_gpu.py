@@ -34,7 +34,9 @@ def test_scrub_and_compact_matches_fallback_byte_for_byte(passes: int, old_len: 
     alloc_before = torch.cuda.memory_allocated()
     _ops._C.scrub_and_compact(arena_cu, scratch_cu, keep_mask, new_len, passes)
     alloc_after = torch.cuda.memory_allocated()
-    assert alloc_after == alloc_before, f"scrub_and_compact allocated {alloc_after - alloc_before} B"
+    assert (
+        alloc_after == alloc_before
+    ), f"scrub_and_compact allocated {alloc_after - alloc_before} B"
     torch.cuda.synchronize()
 
     _fallback.scrub_and_compact(arena_ref, scratch_ref, keep_mask.cpu(), new_len, passes)

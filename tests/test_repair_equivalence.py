@@ -40,7 +40,9 @@ def _tiny_model(seed: int = 11) -> Qwen2Model:
 
 def test_p3_repair_matches_p4_oracle_cpu() -> None:
     model = _tiny_model(11)
-    engine = SecureKVEngine.from_model(model, _DummyTokenizer(), max_tokens=64, device="cpu", dtype=torch.float32)
+    engine = SecureKVEngine.from_model(
+        model, _DummyTokenizer(), max_tokens=64, device="cpu", dtype=torch.float32
+    )
 
     tokens = [10, 11, 12, 99, 100, 101, 20, 21, 22, 23, 24]
     pii_flags = [0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0]
@@ -65,7 +67,9 @@ def test_p3_repair_matches_p4_oracle_cpu() -> None:
 
 def test_all_five_policies_run_cleanly_cpu() -> None:
     model = _tiny_model(23)
-    engine = SecureKVEngine.from_model(model, _DummyTokenizer(), max_tokens=64, device="cpu", dtype=torch.float32)
+    engine = SecureKVEngine.from_model(
+        model, _DummyTokenizer(), max_tokens=64, device="cpu", dtype=torch.float32
+    )
     tokens = [5, 6, 7, 50, 51, 8, 9, 10]
     pii_flags = [0, 0, 0, 1, 1, 0, 0, 0]
 

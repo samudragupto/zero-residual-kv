@@ -143,7 +143,9 @@ def load_qwen2_model(
             )
 
     model_dir = _resolve_model_dir(model_id_or_path, cache_dir=cache_dir)
-    config_dict: dict[str, Any] = json.loads((model_dir / "config.json").read_text(encoding="utf-8"))
+    config_dict: dict[str, Any] = json.loads(
+        (model_dir / "config.json").read_text(encoding="utf-8")
+    )
     config = Qwen2Config.from_hf_dict(config_dict)
 
     logger.info(

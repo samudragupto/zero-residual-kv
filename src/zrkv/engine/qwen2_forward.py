@@ -158,9 +158,7 @@ class Qwen2RotaryEmbedding(nn.Module):
         dtype: torch.dtype,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """Compute `(cos, sin)` of shape `[B, 1, T, D]` for arbitrary `position_ids [B, T]`."""
-        inv_freq_exp = (
-            self.inv_freq[None, :, None].float().expand(position_ids.shape[0], -1, 1)
-        )
+        inv_freq_exp = self.inv_freq[None, :, None].float().expand(position_ids.shape[0], -1, 1)
         pos_exp = position_ids.to(device=self.inv_freq.device)[:, None, :].float()
         device_type = self.inv_freq.device.type if self.inv_freq.device.type != "mps" else "cpu"
         with torch.autocast(device_type=device_type, enabled=False):
@@ -287,7 +285,9 @@ class Qwen2Attention(nn.Module):
                 scale=scale,
                 is_causal=is_causal,
             )
-        attn_out = attn_out.transpose(1, 2).contiguous().view(bsz, q_len, self.num_heads * self.head_dim)
+        attn_out = (
+            attn_out.transpose(1, 2).contiguous().view(bsz, q_len, self.num_heads * self.head_dim)
+        )
         out: torch.Tensor = self.o_proj(attn_out)
         return out
 
@@ -341,7 +341,8 @@ class Qwen2DecoderLayer(nn.Module):
         hidden_states = self.post_attention_layernorm(hidden_states)
         hidden_states = self.mlp(hidden_states)
         hidden_states = residual + hidden_states
-        return hidden_states
+        out: torch.Tensor = hidden_states
+        return out
 
 
 class Qwen2Model(nn.Module):

@@ -27,6 +27,7 @@ src = ["src", "tests", "benchmarks", "experiments", "scripts"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "W"]
+ignore = ["B905", "B023", "E501"]
 
 [tool.black]
 line-length = 100
