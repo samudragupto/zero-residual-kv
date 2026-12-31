@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+title: "Zero-Residual Inference: CUDA-Accelerated Selective KV-Cache Scrubbing for DPDP-Aligned Multi-Tenant LLMs"
+message: "If you use zrkv in your research, please cite it using this metadata."
+type: software
+authors:
+  - name: "zero-residual-kv authors"
+version: 0.1.0
+date-released: 2027-01-01
+license: Apache-2.0
+keywords:
+  - llm
+  - kv-cache
+  - cuda
+  - privacy
+  - dpdp
+  - multi-tenant
+  - zero-residual
