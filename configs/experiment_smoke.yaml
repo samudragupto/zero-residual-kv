@@ -1,0 +1,22 @@
+# Fast smoke test configuration (for CI / GPU validation quick check)
+
+model_id: "Qwen/Qwen2.5-1.5B-Instruct"
+dtype: "float16"
+load_in_4bit: false
+max_tokens: 1024
+
+seq_lengths: [512, 1024]
+pii_fraction: 0.05
+warmup_runs: 5
+measure_runs: 20
+passes_default: 1
+
+e2e_seq_len: 256
+num_kl_probes: 10
+num_canary_probes: 5
+canary_max_new_tokens: 32
+wikitext_chars: 1200
+repair_curve_fractions: [0.0, 0.5, 1.0]
+
+seeds: [42]
+bootstrap_resamples: 500
