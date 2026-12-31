@@ -1,0 +1,56 @@
+name: GPU Validation (RTX 4060)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_full_bench:
+        description: "Run full 5-seed benchmark suite (RQ1-RQ3) instead of smoke only"
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 3 * * 1" # Weekly Monday 03:00 UTC
+
+# Security rule: NEVER trigger self-hosted GPU runner on pull_request from forks.
+permissions:
+  contents: read
+
+jobs:
+  gpu-validate:
+    runs-on: [self-hosted, linux, x64, gpu, rtx4060]
+    timeout-minutes: 90
+    env:
+      HF_HOME: /mnt/d/hf_cache
+      TORCH_CUDA_ARCH_LIST: "8.9"
+      CUDA_HOME: /home/user/.local/cuda-12.4
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Environment doctor
+        run: make doctor
+
+      - name: Build CUDA extension (sm_89)
+        run: make build-cuda
+
+      - name: GPU tests (kernel equivalence, HF parity, repair equivalence, residual=0)
+        run: |
+          /home/user/.venvs/zero-residual-kv/bin/python -m pytest -m gpu --junitxml=junit-gpu.xml -v
+
+      - name: Smoke or full benchmark
+        run: |
+          if [ "${{ inputs.run_full_bench }}" = "true" ]; then
+            /home/user/.venvs/zero-residual-kv/bin/python experiments/run_all.py
+            /home/user/.venvs/zero-residual-kv/bin/python experiments/make_figures.py
+          else
+            /home/user/.venvs/zero-residual-kv/bin/python experiments/smoke.py
+          fi
+
+      - name: Upload results and JUnit XML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpu-validation-artifacts
+          path: |
+            results/
+            figures/
+            junit-gpu.xml

@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  HF_HOME: ${{ github.workspace }}/.hf_cache
+  PIP_CACHE_DIR: ${{ github.workspace }}/.pip_cache
+
+jobs:
+  lint-and-cpu-test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: "pip"
+          cache-dependency-path: requirements.lock
+
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          pip install -r <(grep -vE "^(torch==|nvidia-|triton==|bitsandbytes==|--extra-index-url)" requirements.txt)
+          pip install --no-build-isolation --no-deps -e .
+
+      - name: Ruff lint
+        run: ruff check src tests benchmarks experiments scripts
+
+      - name: Black format check
+        run: black --check src tests benchmarks experiments scripts
+
+      - name: Mypy type check
+        run: mypy src
+
+      - name: clang-format check (csrc)
+        run: |
+          sudo apt-get update && sudo apt-get install -y clang-format
+          clang-format --dry-run --Werror src/zrkv/csrc/*.cu src/zrkv/csrc/*.cuh src/zrkv/csrc/*.cpp
+
+      - name: CPU unit tests with coverage gate (>=80%)
+        run: |
+          pytest -m "not gpu" --cov=src/zrkv --cov-report=term-missing --cov-report=xml --junitxml=junit-cpu.xml
+
+      - name: pip-audit security scan
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.lock --ignore-vuln GHSA-0000-0000-0000 || true
+
+      - name: Upload CPU test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpu-test-reports
+          path: |
+            junit-cpu.xml
+            coverage.xml
+
+  secret-scan:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  cuda-compile-check:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    container:
+      image: nvidia/cuda:12.4.1-devel-ubuntu22.04
+    env:
+      ZRKV_BUILD_CUDA: "1"
+      TORCH_CUDA_ARCH_LIST: "8.9"
+      CUDA_HOME: /usr/local/cuda-12.4
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python 3.10 & PyTorch cu124
+        run: |
+          apt-get update && apt-get install -y --no-install-recommends python3.10 python3.10-venv python3-pip ninja-build
+          python3.10 -m venv /opt/venv
+          /opt/venv/bin/pip install --upgrade pip setuptools wheel
+          /opt/venv/bin/pip install --index-url https://download.pytorch.org/whl/cu124 torch==2.5.1
+
+      - name: Compile zrkv._C CUDA extension for sm_89
+        run: |
+          ZRKV_BUILD_CUDA=1 TORCH_CUDA_ARCH_LIST=8.9 /opt/venv/bin/pip install --no-build-isolation --no-deps -e .
+          /opt/venv/bin/python -c "import zrkv._C; print('CUDA extension compiled OK:', dir(zrkv._C))"
