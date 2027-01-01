@@ -41,7 +41,7 @@ jobs:
 
       - name: clang-format check (csrc)
         run: |
-          sudo apt-get update && sudo apt-get install -y clang-format
+          pip install clang-format==19.1.5
           clang-format --dry-run --Werror src/zrkv/csrc/*.cu src/zrkv/csrc/*.cuh src/zrkv/csrc/*.cpp
 
       - name: CPU unit tests with coverage gate (>=80%)
@@ -87,7 +87,7 @@ jobs:
 
       - name: Install Python 3.10 & PyTorch cu124
         run: |
-          apt-get update && apt-get install -y --no-install-recommends python3.10 python3.10-venv python3-pip ninja-build
+          apt-get update && apt-get install -y --no-install-recommends python3.10 python3.10-venv python3.10-dev python3-pip ninja-build
           python3.10 -m venv /opt/venv
           /opt/venv/bin/pip install --upgrade pip setuptools wheel
           /opt/venv/bin/pip install --index-url https://download.pytorch.org/whl/cu124 torch==2.5.1
@@ -95,4 +95,4 @@ jobs:
       - name: Compile zrkv._C CUDA extension for sm_89
         run: |
           ZRKV_BUILD_CUDA=1 TORCH_CUDA_ARCH_LIST=8.9 /opt/venv/bin/pip install --no-build-isolation --no-deps -e .
-          /opt/venv/bin/python -c "import zrkv._C; print('CUDA extension compiled OK:', dir(zrkv._C))"
+          /opt/venv/bin/python -c "import glob, importlib.util, torch; so = glob.glob('src/zrkv/_C*.so')[0]; spec = importlib.util.spec_from_file_location('_C', so); mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod); expected = {'scrub_and_compact', 'verify_zero', 'hash_rows', 'forensic_dump', 'query_occupancy'}; missing = expected - set(dir(mod)); assert not missing, f'Missing symbols: {missing}'; print('CUDA extension compiled OK:', sorted(expected))"
