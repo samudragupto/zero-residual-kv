@@ -1,0 +1,370 @@
+{
+  "note": "100% SYNTHETIC disjoint held-out detector evaluation set (format variations + hard negatives). Do NOT tune regexes on this set.",
+  "seed": 20270101,
+  "cases": [
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC JSON {\"uid\": \"570359147738\"}",
+      "expected_labels": [
+        "AADHAAR"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC Aadhaar-hyphen: 9973-2214-8077; verified.",
+      "expected_labels": [
+        "AADHAAR"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC Aadhaar spaced (5682 0098 5317).",
+      "expected_labels": [
+        "AADHAAR"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC compact Aadhaar:972261995284 end.",
+      "expected_labels": [
+        "AADHAAR"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC call +91-98123-45678 ASAP.",
+      "expected_labels": [
+        "IN_MOBILE"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC mobile +919820112233 logged.",
+      "expected_labels": [
+        "IN_MOBILE"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC local 09876543210 callback.",
+      "expected_labels": [
+        "IN_MOBILE"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC bare 7012345678 sms.",
+      "expected_labels": [
+        "IN_MOBILE"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC hyphen 81234-56789 text.",
+      "expected_labels": [
+        "IN_MOBILE"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC phone [6123456789].",
+      "expected_labels": [
+        "IN_MOBILE"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC visa-hyphen 4242-4248-2971-4650.",
+      "expected_labels": [
+        "CARD"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC visa-compact 4532019893814334.",
+      "expected_labels": [
+        "CARD"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC mc-spaced 5500 0053 9843 5886.",
+      "expected_labels": [
+        "CARD"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC amex-15 3782 821937 00885.",
+      "expected_labels": [
+        "CARD"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC amex-hyphen 3714-499323-93770.",
+      "expected_labels": [
+        "CARD"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC card in JSON {\"cc\":\"4012886189139405\"}",
+      "expected_labels": [
+        "CARD"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC PAN: [BKZPM4821Q] approved.",
+      "expected_labels": [
+        "PAN"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC PAN=\"CLTRP0093K\" updated.",
+      "expected_labels": [
+        "PAN"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC tax id (DFGHJ7742M).",
+      "expected_labels": [
+        "PAN"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC lowercase pan: bkzpm4821q.",
+      "expected_labels": [
+        "PAN"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC IFSC=ICIC0004321.",
+      "expected_labels": [
+        "IFSC"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC branch (UTIB0CCH274) active.",
+      "expected_labels": [
+        "IFSC"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC IFSC: KKBK0000812;",
+      "expected_labels": [
+        "IFSC"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC IFSC lowercase sbin0001234.",
+      "expected_labels": [
+        "IFSC"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC mail synth+billing@sub.example.invalid today.",
+      "expected_labels": [
+        "EMAIL"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC email <a.b_c-1@corp.example.org> ok.",
+      "expected_labels": [
+        "EMAIL"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC uppercase TEST.USER@EXAMPLE.IO.",
+      "expected_labels": [
+        "EMAIL"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC multi: 9765 8651 1012, PAN QWERT1234Y, email qa+1@example.invalid.",
+      "expected_labels": [
+        "AADHAAR",
+        "PAN",
+        "EMAIL"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC multi2: card 4111-1127-1299-6876 & IFSC BARB0DELHIX.",
+      "expected_labels": [
+        "CARD",
+        "IFSC"
+      ]
+    },
+    {
+      "category": "format_var",
+      "text": "SYNTHETIC multi3: call +91 90000 12345 or email help@example.invalid.",
+      "expected_labels": [
+        "IN_MOBILE",
+        "EMAIL"
+      ]
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC order ID 0123 4567 8901 dispatched.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC batch code 1234 5678 9012 completed.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC bad-verhoeff 12-digit serial 9417 4702 4387.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC bad-luhn SKU 5100-0054-2395-7059 out of stock.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC invalid-luhn 16-digit 4111-1111-1111-1112 test.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC 10-digit meter reading 1234567890 logged.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC part number 5432109876 shipped.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC Unix timestamp ms 1704067200000 recorded.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC 14-digit invoice 20270101123456 paid.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC product code HELLO2027X in catalog.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC model SKU ABCDE12345 released.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC short code ABCD123F invalid.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC non-IFSC string SBIN1001234 rejected.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC short IFSC HDFC01234 rejected.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC local handle user@localhost denied.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC incomplete email user@domain. missing TLD.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC IPv4 address 192.168.100.250 allowed.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC UUID 550e8400-e29b-41d4-a716-446655440000.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC ISO date 2027-01-01T10:30:00Z.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC ticket #INV-2027-004821 closed.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC SHA256 prefix 9f86d081884c7d659a2feaa0.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC 20-digit tracking 12345678901234567890.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC 11-digit number 98765432109.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC dummy version v2027.01.01 released.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC benign ticket: refund SLA is 5 business days.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC benign note: server region AP-SOUTH-1 healthy.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC postal pin code 560001 Bangalore.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC port 8080 bound on 127.0.0.1.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC float metric 12345.67890123 logged.",
+      "expected_labels": []
+    },
+    {
+      "category": "hard_neg",
+      "text": "SYNTHETIC code snippet: for i in range(1000000): pass.",
+      "expected_labels": []
+    }
+  ]
+}

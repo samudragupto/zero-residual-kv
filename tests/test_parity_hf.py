@@ -1,9 +1,11 @@
-"""Parity tests comparing custom Qwen2Model against HuggingFace Transformers."""
+"""Parity tests & independence audit comparing custom Qwen2Model vs HuggingFace."""
 
 from __future__ import annotations
 
+import ast
 import gc
 import os
+from pathlib import Path
 
 import pytest
 import torch
@@ -25,6 +27,29 @@ def _tiny_config(tie: bool = True) -> Qwen2Config:
         max_position_embeddings=512,
         tie_word_embeddings=tie,
     )
+
+
+def test_forward_paths_are_independent() -> None:
+    """Audit: our Qwen2 forward module never imports or wraps HuggingFace transformers."""
+    from transformers import PreTrainedModel
+
+    src_path = Path(__file__).resolve().parents[1] / "src" / "zrkv" / "engine" / "qwen2_forward.py"
+    tree = ast.parse(src_path.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                assert not alias.name.startswith(
+                    "transformers"
+                ), f"qwen2_forward.py must not import {alias.name}"
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            assert not node.module.startswith(
+                "transformers"
+            ), f"qwen2_forward.py must not import from {node.module}"
+
+    ours = Qwen2Model(_tiny_config())
+    assert type(ours) is Qwen2Model
+    assert ours.__class__.__module__ == "zrkv.engine.qwen2_forward"
+    assert not isinstance(ours, PreTrainedModel)
 
 
 @pytest.mark.parametrize("tie", [True, False])
@@ -55,6 +80,54 @@ def test_qwen2_position_ids_validation() -> None:
 
 def test_qwen2_matches_hf_config_tiny_cpu() -> None:
     """CPU exact parity against HuggingFace Qwen2ForCausalLM on random weights."""
+    from transformers import PreTrainedModel, Qwen2ForCausalLM
+    from transformers import Qwen2Config as HFQwen2Config
+
+    torch.manual_seed(123)
+    hf_cfg = HFQwen2Config(
+        vocab_size=256,
+        hidden_size=64,
+        intermediate_size=128,
+        num_hidden_layers=2,
+        num_attention_heads=4,
+        num_key_value_heads=2,
+        rms_norm_eps=1e-6,
+        rope_theta=1_000_000.0,
+        max_position_embeddings=512,
+        tie_word_embeddings=True,
+    )
+    hf_model = Qwen2ForCausalLM(hf_cfg).eval()
+    ours = Qwen2Model(Qwen2Config.from_hf_dict(hf_cfg.to_dict())).eval()
+
+    assert isinstance(hf_model, PreTrainedModel)
+    assert not isinstance(ours, PreTrainedModel)
+    assert type(hf_model) is not type(ours)
+
+    mapped = {
+        (k[len("model.") :] if k.startswith("model.") else k): v
+        for k, v in hf_model.state_dict().items()
+    }
+    ours.load_state_dict(mapped, strict=True)
+    ours.tie_weights()
+
+    # Verify independent parameter storage (mutating ours cannot affect HF).
+    assert (
+        ours.layers[0].self_attn.q_proj.weight.data_ptr()
+        != hf_model.model.layers[0].self_attn.q_proj.weight.data_ptr()
+    )
+
+    input_ids = torch.randint(0, 256, (1, 16))
+    with torch.no_grad():
+        hf_logits = hf_model(input_ids).logits
+        our_logits = ours(input_ids)
+
+    max_diff = (hf_logits - our_logits).abs().max().item()
+    assert max_diff < 1e-4, f"CPU tiny parity max_diff={max_diff}"
+    assert torch.equal(hf_logits.argmax(dim=-1), our_logits.argmax(dim=-1))
+
+
+def test_parity_fails_on_perturbed_weight_cpu() -> None:
+    """Negative test: perturbing a single weight MUST break the parity gate."""
     from transformers import Qwen2Config as HFQwen2Config
     from transformers import Qwen2ForCausalLM
 
@@ -75,29 +148,33 @@ def test_qwen2_matches_hf_config_tiny_cpu() -> None:
     ours = Qwen2Model(Qwen2Config.from_hf_dict(hf_cfg.to_dict())).eval()
 
     mapped = {
-        (k[len("model.") :] if k.startswith("model.") else k): v
+        (k[len("model.") :] if k.startswith("model.") else k): v.clone()
         for k, v in hf_model.state_dict().items()
     }
     ours.load_state_dict(mapped, strict=True)
     ours.tie_weights()
 
-    input_ids = torch.randint(0, 256, (1, 16))
+    # Negative check: perturbing one Q-projection row must break the CPU parity gate (1e-4).
     with torch.no_grad():
+        ours.layers[0].self_attn.q_proj.weight[0, :] += 0.25
+        input_ids = torch.randint(0, 256, (1, 16))
         hf_logits = hf_model(input_ids).logits
         our_logits = ours(input_ids)
-
     max_diff = (hf_logits - our_logits).abs().max().item()
-    assert max_diff < 1e-4, f"CPU tiny parity max_diff={max_diff}"
-    assert torch.equal(hf_logits.argmax(dim=-1), our_logits.argmax(dim=-1))
+    assert max_diff > 1e-4, f"Expected perturbed weight to fail CPU parity, got max_diff={max_diff}"
 
 
 @pytest.mark.gpu
 def test_hf_logits_parity_qwen25_1_5b_fp16() -> None:
-    """Phase 1 GATE: 100% top-1 agreement and max abs diff < 2e-2 in FP16 on 3 prompts."""
+    """Phase 1 GATE: 100% top-1 agreement and max abs diff < 2e-2 in FP16 on 3 prompts.
+
+    Also verifies independence of the two forward paths and runs a negative
+    perturbed-weight check proving the gate fails when weights diverge.
+    """
     if not torch.cuda.is_available():
         pytest.skip("CUDA unavailable")
 
-    from transformers import AutoModelForCausalLM
+    from transformers import AutoModelForCausalLM, PreTrainedModel
 
     model_id = "Qwen/Qwen2.5-1.5B-Instruct"
     prompts = [
@@ -120,6 +197,7 @@ def test_hf_logits_parity_qwen25_1_5b_fp16() -> None:
         cache_dir=cache_dir,
     )
     hf_model.eval()
+    assert isinstance(hf_model, PreTrainedModel)
     hf_outputs: list[torch.Tensor] = []
     with torch.no_grad():
         for ids in encoded:
@@ -129,6 +207,10 @@ def test_hf_logits_parity_qwen25_1_5b_fp16() -> None:
     torch.cuda.empty_cache()
 
     ours = load_qwen2_model(model_id, device="cuda", dtype=torch.float16)
+    assert type(ours) is Qwen2Model
+    assert ours.__class__.__module__ == "zrkv.engine.qwen2_forward"
+    assert not isinstance(ours, PreTrainedModel)
+
     max_diffs: list[float] = []
     with torch.no_grad():
         for i, ids in enumerate(encoded):
@@ -140,7 +222,21 @@ def test_hf_logits_parity_qwen25_1_5b_fp16() -> None:
             assert top1_match, f"Prompt {i} top-1 mismatch (max_diff={diff:.5f})"
             assert diff < 2e-2, f"Prompt {i} max_diff={diff:.5f} >= 2e-2"
 
+    # Negative check: perturb one Q-projection row and assert GPU parity gate (> 2e-2) fails.
+    with torch.no_grad():
+        orig = ours.layers[0].self_attn.q_proj.weight[0, :].clone()
+        ours.layers[0].self_attn.q_proj.weight[0, :] += 0.25
+        bad_logits = ours(encoded[0]).detach().cpu()
+        bad_diff = (bad_logits - hf_outputs[0]).abs().max().item()
+        ours.layers[0].self_attn.q_proj.weight[0, :].copy_(orig)
+    assert (
+        bad_diff > 2e-2
+    ), f"Negative test FAILED: perturbed weight still passed parity (bad_diff={bad_diff:.5f})"
+
     del ours
     gc.collect()
     torch.cuda.empty_cache()
-    print(f"HF parity PASSED across {len(prompts)} prompts; max_diffs={max_diffs}")
+    print(
+        f"HF parity PASSED across {len(prompts)} prompts; max_diffs={max_diffs} | "
+        f"negative perturbed-weight diff={bad_diff:.5f} (> 0.02, correctly rejected)"
+    )
