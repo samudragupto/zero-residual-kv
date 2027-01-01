@@ -172,6 +172,10 @@ class Session:
         freed_nonzero_bytes = 0
         scratch_residual = 0
         probe_residual = 0
+        arena_tail_nz = 0
+        scratch_nz = 0
+        probe_nz = 0
+        pii_slots_nz = 0
         if scan_residual and self._scanner is not None:
             rrep = self._scanner.scan(
                 arena=self.arena,
@@ -183,6 +187,10 @@ class Session:
             freed_nonzero_bytes = rrep.freed_nonzero_bytes
             scratch_residual = rrep.scratch_residual_rows
             probe_residual = rrep.probe_residual_rows
+            arena_tail_nz = rrep.arena_tail_nonzero_bytes
+            scratch_nz = rrep.scratch_nonzero_bytes
+            probe_nz = rrep.probe_nonzero_bytes
+            pii_slots_nz = rrep.pii_slots_nonzero_bytes
 
         return EvictionReport(
             policy=policy,
@@ -197,6 +205,10 @@ class Session:
             new_len=result.new_len,
             scratch_residual_rows=scratch_residual,
             probe_residual_rows=probe_residual,
+            arena_tail_nonzero_bytes=arena_tail_nz,
+            scratch_nonzero_bytes=scratch_nz,
+            probe_nonzero_bytes=probe_nz,
+            pii_slots_nonzero_bytes=pii_slots_nz,
             passes=passes,
         )
 

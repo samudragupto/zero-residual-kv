@@ -1,4 +1,4 @@
-"""Full reproducible experiment runner (`make bench`): RQ1, RQ2, RQ3, and Nsight profile."""
+"""Full reproducible experiment runner (`make bench`): RQ1-RQ3, position sweep, throughput profile."""
 
 from __future__ import annotations
 
@@ -6,22 +6,25 @@ import argparse
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import yaml
 from benchmarks.bench_end_to_end import run_end_to_end_benchmark
 from benchmarks.bench_eviction import run_eviction_benchmark
+from benchmarks.bench_position_speedup import run_position_speedup_benchmark
 
 from zrkv import _ops
 
 
-def _run_ncu_profile(eviction_json: dict[str, object], out_dir: Path) -> Path:
-    """Capture Nsight Compute kernel profile + occupancy & bandwidth report."""
-    report_path = out_dir / "ncu_kernel_profile.txt"
+def _run_throughput_occupancy_report(eviction_json: dict[str, object], out_dir: Path) -> Path:
+    """Save kernel throughput, theoretical occupancy, and Nsight Compute CLI status."""
+    report_path = out_dir / "kernel_throughput_and_occupancy.txt"
     occ = _ops.query_occupancy()
     lines = [
         "=" * 72,
-        "zero-residual-kv (zrkv) — Kernel Profile & Occupancy Summary (sm_89)",
+        "zero-residual-kv (zrkv) — Kernel Throughput and Theoretical Occupancy",
+        "Model: Qwen/Qwen2.5-1.5B-Instruct (FP16) | L=512..4096 | RTX 4060 sm_89",
         "=" * 72,
         f"CUDA extension loaded: {_ops.HAS_CUDA_EXT}",
         "",
@@ -31,7 +34,7 @@ def _run_ncu_profile(eviction_json: dict[str, object], out_dir: Path) -> Path:
         lines.append(f"  {k}: {v:.2f}")
 
     lines.append("")
-    lines.append("[Measured Effective Memory Bandwidth (vs RTX 4060 Laptop 256 GB/s Peak)]")
+    lines.append("[Measured Effective Memory Bandwidth (vs RTX 4060 Laptop 256 GB/s GDDR6 Peak)]")
     bw_list = eviction_json.get("kernel_bandwidth", [])
     if isinstance(bw_list, list):
         for row in bw_list:
@@ -46,7 +49,7 @@ def _run_ncu_profile(eviction_json: dict[str, object], out_dir: Path) -> Path:
 
     ncu_bin = shutil.which("ncu")
     lines.append("")
-    lines.append("[Nsight Compute (ncu) CLI Output]")
+    lines.append("[Nsight Compute (ncu) Hardware Counter Status]")
     if ncu_bin and _ops.HAS_CUDA_EXT:
         probe_py = (
             "import torch; from zrkv import _ops; "
@@ -65,15 +68,11 @@ def _run_ncu_profile(eviction_json: dict[str, object], out_dir: Path) -> Path:
             "sm__throughput.avg.pct_of_peak_sustained_elapsed,"
             "dram__throughput.avg.pct_of_peak_sustained_elapsed,"
             "sm__warps_active.avg.pct_of_peak_sustained_active",
-            "python",
+            sys.executable,
             "-c",
             probe_py,
         ]
         try:
-            # Prefer current venv interpreter (index -3: [..., python, "-c", probe_py]).
-            import sys
-
-            cmd[-3] = sys.executable
             proc = subprocess.run(
                 cmd,
                 stdout=subprocess.PIPE,
@@ -95,10 +94,13 @@ def _run_ncu_profile(eviction_json: dict[str, object], out_dir: Path) -> Path:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run full RQ1-RQ3 reproducible experiment suite.")
+    parser = argparse.ArgumentParser(description="Run full reproducible experiment suite.")
     parser.add_argument("--config", default="configs/experiment_default.yaml")
     parser.add_argument("--out-dir", default="results")
     parser.add_argument("--skip-3b", action="store_true")
+    parser.add_argument("--skip-eviction", action="store_true")
+    parser.add_argument("--skip-position", action="store_true")
+    parser.add_argument("--skip-e2e", action="store_true")
     args = parser.parse_args()
 
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
@@ -107,12 +109,24 @@ def main() -> int:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    print("[run_all] Starting RQ1 & RQ3 eviction benchmark...")
-    ev_res = run_eviction_benchmark(cfg, out_dir)
-    print("[run_all] Starting RQ2 end-to-end influence & residual benchmark...")
-    e2e_res = run_end_to_end_benchmark(cfg, out_dir)
-    print("[run_all] Capturing Nsight Compute / occupancy profile...")
-    _run_ncu_profile(ev_res, out_dir)
+    if args.skip_eviction and (out_dir / "bench_eviction.json").is_file():
+        ev_res = json.loads((out_dir / "bench_eviction.json").read_text(encoding="utf-8"))
+    else:
+        print("[run_all] Starting RQ1 & RQ3 eviction benchmark...")
+        ev_res = run_eviction_benchmark(cfg, out_dir)
+
+    if not args.skip_position:
+        print("[run_all] Starting P3 vs P4 position-sweep benchmark...")
+        run_position_speedup_benchmark(cfg, out_dir)
+
+    if not args.skip_e2e:
+        print("[run_all] Starting RQ2 end-to-end influence & residual benchmark...")
+        e2e_res = run_end_to_end_benchmark(cfg, out_dir)
+    else:
+        e2e_res = {"metadata": ev_res["metadata"]}
+
+    print("[run_all] Capturing kernel throughput & theoretical occupancy report...")
+    _run_throughput_occupancy_report(ev_res, out_dir)
 
     summary = {
         "metadata": ev_res["metadata"],

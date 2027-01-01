@@ -1,5 +1,5 @@
 # Default experiment configuration for zero-residual-kv (zrkv)
-# ISB Data Science Summit 2027 — RQ1, RQ2, RQ3
+# ISB Data Science Summit 2027 — Scientific Audit Run (5 NEW seeds)
 
 model_id: "Qwen/Qwen2.5-1.5B-Instruct"
 dtype: "float16"
@@ -7,6 +7,7 @@ load_in_4bit: false
 max_tokens: 4096
 
 # Secondary validation model (MUST use NF4 4-bit on 8 GB VRAM — never FP16)
+# License: Qwen Research License (non-commercial research only)
 final_model_id: "Qwen/Qwen2.5-3B-Instruct"
 final_model_load_in_4bit: true
 
@@ -17,14 +18,20 @@ warmup_runs: 20
 measure_runs: 100
 passes_default: 1
 
-# RQ2 end-to-end influence & utility settings
-e2e_seq_len: 512
+# Item 2: P3 vs P4 latency & speedup sweep across PII positions
+pii_positions: [0.10, 0.50, 0.90]
+position_warmup_runs: 5
+position_measure_runs: 20
+
+# RQ2 end-to-end influence & utility settings (frozen probes)
+frozen_probes_path: "configs/frozen_canary_probes.json"
+probe_distances: [0, 32, 128, 256]
 num_kl_probes: 200
 num_canary_probes: 50
 canary_max_new_tokens: 32
 wikitext_chars: 6000
 repair_curve_fractions: [0.0, 0.25, 0.5, 0.75, 1.0]
 
-# Reproducibility: 5 deterministic seeds
-seeds: [42, 1337, 2025, 2026, 2027]
+# Reproducibility: 5 NEW seeds (disjoint from dev seed 999 and v0.1.0 [42,1337,2025,2026,2027])
+seeds: [101, 202, 303, 404, 505]
 bootstrap_resamples: 2000

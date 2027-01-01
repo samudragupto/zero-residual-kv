@@ -14,8 +14,9 @@ from zrkv.cache.metadata import HostTokenLog
 
 
 class Policy(str, Enum):
-    """The five evaluated KV-cache eviction policies."""
+    """The evaluated KV-cache eviction policies (including no-eviction control P_none)."""
 
+    NONE = "none"  # P_none (no eviction control)
     NAIVE_MASK = "naive_mask"  # P0
     NAIVE_DELETE = "naive_delete"  # P1
     ZRKV_SCRUB = "zrkv_scrub"  # P2
@@ -73,6 +74,10 @@ class EvictionReport:
     new_len: int = 0
     scratch_residual_rows: int = 0
     probe_residual_rows: int = 0
+    arena_tail_nonzero_bytes: int = 0
+    scratch_nonzero_bytes: int = 0
+    probe_nonzero_bytes: int = 0
+    pii_slots_nonzero_bytes: int = 0
     passes: int = 1
 
 
