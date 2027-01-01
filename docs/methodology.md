@@ -13,11 +13,19 @@
 - **Gap-preserving absolute positions:** Keys are stored post-RoPE at their original absolute `position_ids`. Both P3 (`zrkv_scrub_repair`) and P4 (`oracle`) preserve the exact same position IDs so KL divergence isolates residual influence rather than RoPE shifts.
 - **Determinism:** Every run seeds `random`, `numpy`, `torch`, and `torch.cuda` across **5 seeds** (`42, 1337, 2025, 2026, 2027`). All JSON result files embed `seed`, `seeds`, `git_sha`, `gpu_name`, `compute_capability`, `driver_version`, `torch_version`, `cuda_version`, and `peak_vram_mb`.
 
-## Models & Memory Budget
+## Models, Licences & Memory Budget
 
-- **Development & main benchmark model:** `Qwen/Qwen2.5-1.5B-Instruct` in FP16 (~3.1 GB weights).
-- **Secondary validation model:** `Qwen/Qwen2.5-3B-Instruct` in NF4 4-bit via `bitsandbytes` (~2.0 GB weights). Never run 3B in FP16 on 8 GB VRAM.
+- **Development & main benchmark model:** `Qwen/Qwen2.5-1.5B-Instruct` in FP16 (~3.1 GB weights; **Apache-2.0**).
+- **Secondary validation model:** `Qwen/Qwen2.5-3B-Instruct` in NF4 4-bit via `bitsandbytes` (~2.0 GB weights; **Qwen Research License / `qwen-research`, non-commercial research only**). Never run 3B in FP16 on 8 GB VRAM.
 - **KV bytes/token (Qwen2.5-3B):** 36 layers × 2 KV heads × 128 dim × 2 (K, V) × 2 B = **36,864 B/token** (~144 MiB at 4096 tokens).
+
+## Audit Amendments (v0.2.0)
+
+- **Seeds:** Fresh disjoint seeds `[101, 202, 303, 404, 505]` for all reported tables; dev seed `999` used strictly to calibrate `P_none` ChatML probes (`configs/frozen_canary_probes.json`, `sha256=a46f7489570a62d6`).
+- **Separated byte accounting:** `freed_nonzero_bytes` strictly sums `arena_tail_nonzero_bytes + scratch_nonzero_bytes + probe_nonzero_bytes`, separated from `pii_slots_nonzero_bytes` (in-place retained PII slots in `P_none` and `P0`).
+- **Noise floor:** `P4_full` vs. `P4_chunked` (same clean tokens & gap positions, split at `p`) establishes the FP16 accumulation floor (`2.388e-5` nats on `L≈93`, `6.7e-6–1.3e-5` on `L=512`).
+- **Held-out detector eval:** `tests/data/pii_heldout.json` (60 disjoint synthetic cases: 30 format variations + 30 hard negatives), evaluated strictly without tuning regexes (`results/pii_detector_heldout.json`).
+- **Kernel throughput report:** Because `ncu` returned `ERR_NVGPUCTRPERM` on WSL2/Windows even after retry, `results/kernel_throughput_and_occupancy.txt` and `fig4_kernel_throughput_occupancy.{png,pdf}` report measured CUDA-event throughput and `cudaOccupancyMaxActiveBlocksPerMultiprocessor` occupancy honestly (not an Nsight roofline).
 
 ## Metrics & Statistical Protocol
 
