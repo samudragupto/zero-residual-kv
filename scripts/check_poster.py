@@ -19,7 +19,6 @@ from typing import Any
 
 import cv2
 import fitz  # PyMuPDF
-import numpy as np
 from playwright.sync_api import sync_playwright
 
 EXPECTED_QR_URL = "https://github.com/samudragupto/zero-residual-kv"
@@ -55,8 +54,7 @@ def _start_server(root: Path) -> tuple[socketserver.TCPServer, int]:
 
 
 def _measure_dom(page: Any) -> dict[str, Any]:
-    return page.evaluate(
-        """() => {
+    return page.evaluate("""() => {
           const MM = 25.4 / 96;
           const PT = 0.75;
           const poster = document.querySelector('#poster') || document.querySelector('.poster-page');
@@ -206,8 +204,7 @@ def _measure_dom(page: Any) -> dict[str, Any]:
             loaded_fonts: [...new Set(loadedFonts)].sort(),
             visible_text: visibleText,
           };
-        }"""
-    )
+        }""")
 
 
 def _audit_numbers(visible_text: str, md_path: Path) -> tuple[bool, list[str]]:
@@ -274,7 +271,11 @@ def main() -> int:
     parser.add_argument("--pdf", default="outputs/dss2027_zrkv_poster.pdf")
     parser.add_argument("--png", default="outputs/dss2027_zrkv_poster.png")
     parser.add_argument("--dpi", type=int, default=150)
-    parser.add_argument("--diagnose", action="store_true", help="Report measurements only; allow network; do not fail.")
+    parser.add_argument(
+        "--diagnose",
+        action="store_true",
+        help="Report measurements only; allow network; do not fail.",
+    )
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parents[1]
@@ -298,9 +299,12 @@ def main() -> int:
             page = context.new_page()
 
             if not args.diagnose:
+
                 def _block_ext(route: Any) -> None:
                     req_url = route.request.url
-                    if req_url.startswith(f"http://127.0.0.1:{port}/") or req_url.startswith("data:"):
+                    if req_url.startswith(f"http://127.0.0.1:{port}/") or req_url.startswith(
+                        "data:"
+                    ):
                         route.continue_()
                     else:
                         if "kaspersky-labs.com" not in req_url:
@@ -322,10 +326,18 @@ def main() -> int:
 
             if args.diagnose:
                 pdf_tmp = repo_root / "outputs" / "_diagnose_tmp.pdf"
-                page.pdf(path=str(pdf_tmp), width=f"{PAGE_W_MM}mm", height=f"{PAGE_H_MM}mm", print_background=True, margin={"top": "0", "right": "0", "bottom": "0", "left": "0"})
+                page.pdf(
+                    path=str(pdf_tmp),
+                    width=f"{PAGE_W_MM}mm",
+                    height=f"{PAGE_H_MM}mm",
+                    print_background=True,
+                    margin={"top": "0", "right": "0", "bottom": "0", "left": "0"},
+                )
                 doc = fitz.open(str(pdf_tmp))
                 print("=== DIAGNOSE (CURRENT POSTER) ===")
-                print(f"PDF pages: {len(doc)} | size_mm: {doc[0].rect.width*25.4/72:.2f} x {doc[0].rect.height*25.4/72:.2f}")
+                print(
+                    f"PDF pages: {len(doc)} | size_mm: {doc[0].rect.width*25.4/72:.2f} x {doc[0].rect.height*25.4/72:.2f}"
+                )
                 doc.close()
                 pdf_tmp.unlink(missing_ok=True)
                 print(f"Footer top edge: {m['footer_top_mm']} mm")
@@ -377,9 +389,12 @@ def main() -> int:
     # Check citations: every [n] has a reference, every ref is cited, and all are VERIFIED
     ver_path = repo_root / "docs" / "references_verification.md"
     ver_text = ver_path.read_text(encoding="utf-8") if ver_path.is_file() else ""
-    ref_items = re.findall(r"^\|\s*(\d+)\s*\|\s*`([^`]+)`\s*\|[^|]+\|\s*\*\*([A-Z]+)\*\*", ver_text, re.M)
+    ref_items = re.findall(
+        r"^\|\s*(\d+)\s*\|\s*`([^`]+)`\s*\|[^|]+\|\s*\*\*([A-Z]+)\*\*", ver_text, re.M
+    )
     verified_nums = {int(n) for n, _k, st in ref_items if st == "VERIFIED"}
     unverified_nums = {int(n) for n, _k, st in ref_items if st != "VERIFIED"}
+
     # Look for [n] or [n, m] citation markers (only integers 1-9 to avoid array lists like [101, 202, ...])
     def _extract_cites(text: str) -> set[int]:
         nums: set[int] = set()
@@ -391,29 +406,44 @@ def main() -> int:
         return nums
 
     html_text = (repo_root / args.html).read_text(encoding="utf-8")
-    body_part = html_text.split('class="ref-ack-strip"')[0] if 'class="ref-ack-strip"' in html_text else html_text
+    body_part = (
+        html_text.split('class="ref-ack-strip"')[0]
+        if 'class="ref-ack-strip"' in html_text
+        else html_text
+    )
     body_no_tags = re.sub(r"<(script|style)[^>]*>.*?</\1>", "", body_part, flags=re.S | re.I)
     body_no_tags = re.sub(r"<[^>]+>", " ", body_no_tags)
     cited_nums = _extract_cites(body_no_tags)
-    ref_strip_part = html_text.split('class="ref-ack-strip"')[1].split("<footer")[0] if 'class="ref-ack-strip"' in html_text else ""
+    ref_strip_part = (
+        html_text.split('class="ref-ack-strip"')[1].split("<footer")[0]
+        if 'class="ref-ack-strip"' in html_text
+        else ""
+    )
     ref_strip_text = re.sub(r"<[^>]+>", " ", ref_strip_part)
     listed_nums = _extract_cites(ref_strip_text)
     cite_ok = (
-        bool(verified_nums)
-        and not unverified_nums
-        and cited_nums == listed_nums == verified_nums
+        bool(verified_nums) and not unverified_nums and cited_nums == listed_nums == verified_nums
     )
     cite_detail = f"cited={sorted(cited_nums)}, listed={sorted(listed_nums)}, verified={sorted(verified_nums)}, unverified={sorted(unverified_nums)}"
 
     # Check figure overlap test via make_figures.py --poster
     import subprocess
+
     fig_res = subprocess.run(
-        [sys.executable, str(repo_root / "experiments" / "make_figures.py"), "--poster", "--figures-dir", str(repo_root / "figures" / "poster")],
+        [
+            sys.executable,
+            str(repo_root / "experiments" / "make_figures.py"),
+            "--poster",
+            "--figures-dir",
+            str(repo_root / "figures" / "poster"),
+        ],
         capture_output=True,
         text=True,
     )
     fig_overlap_ok = fig_res.returncode == 0 and "[overlap_check] PASS" in fig_res.stdout
-    fig_overlap_detail = f"rc={fig_res.returncode}, passes={fig_res.stdout.count('[overlap_check] PASS')}"
+    fig_overlap_detail = (
+        f"rc={fig_res.returncode}, passes={fig_res.stdout.count('[overlap_check] PASS')}"
+    )
 
     # Evaluate all checks
     col_bottoms = [c["last_bottom_mm"] for c in m["col_stats"]]
@@ -424,21 +454,54 @@ def main() -> int:
     all_imgs_ok = len(m["imgs"]) >= 4 and all(i["complete"] and i["natW"] > 0 for i in m["imgs"])
 
     checks = [
-        ("1. Single-page PDF at A0 (841×1189mm)", n_pages == 1 and abs(pdf_w_mm - PAGE_W_MM) <= 1.5 and abs(pdf_h_mm - PAGE_H_MM) <= 1.5, f"pages={n_pages}, size={pdf_w_mm:.2f}×{pdf_h_mm:.2f}mm"),
-        ("2. No overflow & 15mm safe margin clear", (not m["poster_overflow"]) and col_overflows == 0 and m["safe_violation_count"] == 0, f"poster_overflow={m['poster_overflow']}, col_overflows={col_overflows}, safe_violations={m['safe_violation_count']}"),
-        ("3. Column bottoms ≤8mm empty, ≤5mm spread", max_empty <= 8.0 and col_spread <= 5.0, f"max_empty={max_empty:.2f}mm, spread={col_spread:.2f}mm"),
+        (
+            "1. Single-page PDF at A0 (841×1189mm)",
+            n_pages == 1 and abs(pdf_w_mm - PAGE_W_MM) <= 1.5 and abs(pdf_h_mm - PAGE_H_MM) <= 1.5,
+            f"pages={n_pages}, size={pdf_w_mm:.2f}×{pdf_h_mm:.2f}mm",
+        ),
+        (
+            "2. No overflow & 15mm safe margin clear",
+            (not m["poster_overflow"]) and col_overflows == 0 and m["safe_violation_count"] == 0,
+            f"poster_overflow={m['poster_overflow']}, col_overflows={col_overflows}, safe_violations={m['safe_violation_count']}",
+        ),
+        (
+            "3. Column bottoms ≤8mm empty, ≤5mm spread",
+            max_empty <= 8.0 and col_spread <= 5.0,
+            f"max_empty={max_empty:.2f}mm, spread={col_spread:.2f}mm",
+        ),
         ("4. Max inter-section gap ≤25mm", max_gap <= 25.0, f"max_gap={max_gap:.2f}mm"),
-        ("5. Images loaded, no raw $, inline SVG present", all_imgs_ok and len(m["raw_dollars"]) == 0 and m["has_arch_svg"] and len(blocked_external) == 0, f"imgs={len(m['imgs'])}, raw$={len(m['raw_dollars'])}, arch_svg={m['has_arch_svg']}, ext_blocked={len(blocked_external)}"),
-        ("6. Fonts: body≥24pt, captions≥20pt, min≥18pt", (m["body_min_pt"] or 0) >= 23.9 and (m["caption_min_pt"] or 0) >= 19.9 and m["sub_18pt_count"] == 0, f"body_min={m['body_min_pt']}pt, caption_min={m['caption_min_pt']}pt, sub18={m['sub_18pt_count']}"),
-        ("7. QR code decodes to exact repo URL", decoded_qr == EXPECTED_QR_URL and (m["qr_svg_size_mm"] or [0])[0] >= 45.0, f"decoded='{decoded_qr}', size={m['qr_svg_size_mm']}mm"),
+        (
+            "5. Images loaded, no raw $, inline SVG present",
+            all_imgs_ok
+            and len(m["raw_dollars"]) == 0
+            and m["has_arch_svg"]
+            and len(blocked_external) == 0,
+            f"imgs={len(m['imgs'])}, raw$={len(m['raw_dollars'])}, arch_svg={m['has_arch_svg']}, ext_blocked={len(blocked_external)}",
+        ),
+        (
+            "6. Fonts: body≥24pt, captions≥20pt, min≥18pt",
+            (m["body_min_pt"] or 0) >= 23.9
+            and (m["caption_min_pt"] or 0) >= 19.9
+            and m["sub_18pt_count"] == 0,
+            f"body_min={m['body_min_pt']}pt, caption_min={m['caption_min_pt']}pt, sub18={m['sub_18pt_count']}",
+        ),
+        (
+            "7. QR code decodes to exact repo URL",
+            decoded_qr == EXPECTED_QR_URL and (m["qr_svg_size_mm"] or [0])[0] >= 45.0,
+            f"decoded='{decoded_qr}', size={m['qr_svg_size_mm']}mm",
+        ),
         ("8. Every poster number matches audit log", num_ok, f"missing={num_missing[:10]}"),
         ("9. Figure overlap test passes (all 4 figures)", fig_overlap_ok, fig_overlap_detail),
         ("10. Citations [n] match VERIFIED references", cite_ok, cite_detail),
     ]
 
     print("=== POSTER GEOMETRY & MEASUREMENTS ===")
-    print(f"PDF: {pdf_path.name} ({pdf_w_mm:.2f} × {pdf_h_mm:.2f} mm, {n_pages} page(s)) | PNG: {png_path.name} ({args.dpi} DPI)")
-    print(f"Footer top edge: {m['footer_top_mm']} mm | Loaded fonts: {', '.join(m['loaded_fonts'][:12])}")
+    print(
+        f"PDF: {pdf_path.name} ({pdf_w_mm:.2f} × {pdf_h_mm:.2f} mm, {n_pages} page(s)) | PNG: {png_path.name} ({args.dpi} DPI)"
+    )
+    print(
+        f"Footer top edge: {m['footer_top_mm']} mm | Loaded fonts: {', '.join(m['loaded_fonts'][:12])}"
+    )
     for c in m["col_stats"]:
         print(
             f"  {c['id']}: col_bottom={c['bottom_mm']} mm | last_elem_bottom={c['last_bottom_mm']} mm | "

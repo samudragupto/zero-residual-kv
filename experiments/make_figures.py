@@ -66,12 +66,7 @@ def _save_both(fig: plt.Figure, out_dir: Path, stem: str, also_svg: bool = False
 
 
 def _bbox_overlaps(a: Any, b: Any, pad: float = 0.0) -> bool:
-    return (
-        a.x0 + pad < b.x1
-        and a.x1 - pad > b.x0
-        and a.y0 + pad < b.y1
-        and a.y1 - pad > b.y0
-    )
+    return a.x0 + pad < b.x1 and a.x1 - pad > b.x0 and a.y0 + pad < b.y1 and a.y1 - pad > b.y0
 
 
 def _assert_no_overlaps(fig: plt.Figure, name: str) -> None:
@@ -100,12 +95,12 @@ def _assert_no_overlaps(fig: plt.Figure, name: str) -> None:
             bb = ax.yaxis.label.get_window_extent(renderer)
             if bb.width > 0 and bb.height > 0:
                 items.append((f"ax{ax_idx}.ylabel", bb))
-        for ti, t in enumerate(ax.get_xticklabels()):
+        for t in ax.get_xticklabels():
             if t.get_visible() and t.get_text().strip():
                 bb = t.get_window_extent(renderer)
                 if bb.width > 0 and bb.height > 0:
                     items.append((f"ax{ax_idx}.xtick[{t.get_text().strip()}]", bb))
-        for ti, t in enumerate(ax.get_yticklabels()):
+        for t in ax.get_yticklabels():
             if t.get_visible() and t.get_text().strip():
                 bb = t.get_window_extent(renderer)
                 if bb.width > 0 and bb.height > 0:
@@ -248,7 +243,11 @@ def _make_fig1_latency(ev_data: dict[str, Any], out_dir: Path, poster: bool = Fa
             color=_PALETTE[method],
         )
 
-    ax1.set_title("Eviction-Only Latency (P0–P2 vs. PyTorch-native)", fontsize=tfs, fontweight="bold" if poster else "normal")
+    ax1.set_title(
+        "Eviction-Only Latency (P0–P2 vs. PyTorch-native)",
+        fontsize=tfs,
+        fontweight="bold" if poster else "normal",
+    )
     ax1.set_xlabel("Sequence Length (tokens)", fontsize=lfs)
     ax1.set_ylabel("Latency (ms)", fontsize=lfs)
     ax1.set_xticks(seq_lengths)
@@ -257,7 +256,13 @@ def _make_fig1_latency(ev_data: dict[str, Any], out_dir: Path, poster: bool = Fa
     if not poster:
         ax1.legend(fontsize=legfs, frameon=True, loc="upper left")
 
-    for method in ("naive_mask", "naive_delete", "pytorch_native_erase", "zrkv_scrub_1pass", "zrkv_scrub_repair"):
+    for method in (
+        "naive_mask",
+        "naive_delete",
+        "pytorch_native_erase",
+        "zrkv_scrub_1pass",
+        "zrkv_scrub_repair",
+    ):
         rows = sorted(
             [r for r in summary if r["method"] == method],
             key=lambda r: r["seq_len"],
@@ -281,7 +286,11 @@ def _make_fig1_latency(ev_data: dict[str, Any], out_dir: Path, poster: bool = Fa
         )
 
     ax2.set_yscale("log")
-    ax2.set_title("Including P3 Causal Suffix Repair (log scale)", fontsize=tfs, fontweight="bold" if poster else "normal")
+    ax2.set_title(
+        "Including P3 Causal Suffix Repair (log scale)",
+        fontsize=tfs,
+        fontweight="bold" if poster else "normal",
+    )
     ax2.set_xlabel("Sequence Length (tokens)", fontsize=lfs)
     ax2.set_ylabel("Latency (ms, log)", fontsize=lfs)
     ax2.set_xticks(seq_lengths)
@@ -296,7 +305,15 @@ def _make_fig1_latency(ev_data: dict[str, Any], out_dir: Path, poster: bool = Fa
         from matplotlib.lines import Line2D
 
         shared_handles = [
-            Line2D([0], [0], color=_PALETTE[m], lw=lw, marker="o", markersize=ms, label=_LABELS[m].replace(" (RQ3)", ""))
+            Line2D(
+                [0],
+                [0],
+                color=_PALETTE[m],
+                lw=lw,
+                marker="o",
+                markersize=ms,
+                label=_LABELS[m].replace(" (RQ3)", ""),
+            )
             for m in (
                 "naive_mask",
                 "naive_delete",
@@ -520,7 +537,10 @@ def _make_fig3_repair_and_kl(e2e_data: dict[str, Any], out_dir: Path, poster: bo
         if p3_rows:
             ax1.plot(
                 [int(r["probe_distance"]) for r in p3_rows],
-                [float(r["kl_mean"]) if poster else max(1e-7, float(r["kl_mean"])) for r in p3_rows],
+                [
+                    float(r["kl_mean"]) if poster else max(1e-7, float(r["kl_mean"]))
+                    for r in p3_rows
+                ],
                 marker="D",
                 markersize=ms,
                 linestyle="--",
@@ -539,7 +559,10 @@ def _make_fig3_repair_and_kl(e2e_data: dict[str, Any], out_dir: Path, poster: bo
         if nf_rows:
             ax1.plot(
                 [int(r["probe_distance"]) for r in nf_rows],
-                [float(r["kl_mean"]) if poster else max(1e-7, float(r["kl_mean"])) for r in nf_rows],
+                [
+                    float(r["kl_mean"]) if poster else max(1e-7, float(r["kl_mean"]))
+                    for r in nf_rows
+                ],
                 marker="x",
                 markersize=ms + 1.0,
                 linestyle=":",
@@ -550,10 +573,17 @@ def _make_fig3_repair_and_kl(e2e_data: dict[str, Any], out_dir: Path, poster: bo
         if poster:
             ax1.set_yscale("symlog", linthresh=1e-6, linscale=0.55)
             ax1.set_yticks([0.0, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2])
-            ax1.set_yticklabels(["0", "$10^{-6}$", "$10^{-5}$", "$10^{-4}$", "$10^{-3}$", "$10^{-2}$"])
+            ax1.set_yticklabels(
+                ["0", "$10^{-6}$", "$10^{-5}$", "$10^{-4}$", "$10^{-3}$", "$10^{-2}$"]
+            )
             ax1.set_ylim(-2e-7, 3e-2)
             ax1.set_ylabel("KL vs. oracle (nats)", fontsize=lfs)
-            ax1.set_title("KL by PII Position & Probe Distance (L=512)", fontsize=tfs, fontweight="bold", pad=74)
+            ax1.set_title(
+                "KL by PII Position & Probe Distance (L=512)",
+                fontsize=tfs,
+                fontweight="bold",
+                pad=74,
+            )
             ax1.legend(
                 fontsize=legfs,
                 ncol=2,
@@ -596,11 +626,16 @@ def _make_fig3_repair_and_kl(e2e_data: dict[str, Any], out_dir: Path, poster: bo
         )
     ax2.set_yscale("log")
     ax2.set_xlabel("Recomputed Suffix Tokens (after first PII position p)", fontsize=lfs)
-    ax2.set_ylabel("KL vs. oracle (nats)" if poster else "KL Divergence vs. P4_full [nats, log scale]", fontsize=lfs)
+    ax2.set_ylabel(
+        "KL vs. oracle (nats)" if poster else "KL Divergence vs. P4_full [nats, log scale]",
+        fontsize=lfs,
+    )
     ax2.tick_params(labelsize=tickfs)
     ax2.grid(True, which="both", linestyle="--", alpha=0.32)
     if poster:
-        ax2.set_title("KL vs. Suffix Repair Tokens (log scale)", fontsize=tfs, fontweight="bold", pad=48)
+        ax2.set_title(
+            "KL vs. Suffix Repair Tokens (log scale)", fontsize=tfs, fontweight="bold", pad=48
+        )
         ax2.legend(
             fontsize=legfs,
             ncol=2,
@@ -734,7 +769,13 @@ def _make_fig5_p3_p4_speedup(pos_data: dict[str, Any], out_dir: Path, poster: bo
             color=colors[i % len(colors)],
             label=f"L = {sl}",
         )
-    ax1.axhline(1.0, linestyle="--", color="#7f8c8d", linewidth=2.0 if poster else 1.4, label="1.0× break-even")
+    ax1.axhline(
+        1.0,
+        linestyle="--",
+        color="#7f8c8d",
+        linewidth=2.0 if poster else 1.4,
+        label="1.0× break-even",
+    )
     ax1.set_xticks([100.0 * p for p in positions])
     ax1.set_xticklabels([f"{int(100 * p)}%" for p in positions])
     ax1.set_xlabel("PII Start Position (% of context)", fontsize=lfs)
@@ -787,7 +828,9 @@ def _make_fig5_p3_p4_speedup(pos_data: dict[str, Any], out_dir: Path, poster: bo
     ax2.tick_params(labelsize=tickfs)
     ax2.grid(True, axis="y", linestyle="--", alpha=0.35)
     if poster:
-        ax2.set_title(f"Absolute Latency at L = {max_l} tokens", fontsize=tfs, fontweight="bold", pad=42)
+        ax2.set_title(
+            f"Absolute Latency at L = {max_l} tokens", fontsize=tfs, fontweight="bold", pad=42
+        )
         ax2.legend(
             fontsize=legfs,
             ncol=2,
