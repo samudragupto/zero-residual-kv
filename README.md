@@ -57,20 +57,19 @@ To separate residual influence from FP16 floating-point accumulation differences
 ## Architecture
 
 ```mermaid
-flowchart LR
-    Input["Synthetic Input Text"] --> Meta["PII Detector and Host Metadata"]
-    Meta --> Fwd["Custom Qwen2 Forward (Post-RoPE Abs Pos)"]
-    Fwd --> Arena["Contiguous FP16 KV Arena"]
-    Arena --> Pol{"Eviction Policy"}
-    Pol -->|P_none, P0, P1| Scan["Residual Scanner (Unique PII Hashes + Separated Byte Surfaces)"]
-    Pol -->|P2| Scrub["Fused CUDA Scrub-and-Compact + Verify Zero"]
-    Pol -->|P3| ScrubRep["Fused CUDA Scrub-and-Compact"]
-    ScrubRep --> Repair["Causal Suffix Repair (Gap-Preserving Abs Pos)"]
-    Scrub --> Scan
-    Repair --> Scan
-    Pol -->|P4| Oracle["Oracle Clean Prefill"]
-    Oracle --> Scan
-    Scan --> Rep["EvictionReport"]
+flowchart TD
+    A["Synthetic input + PII detector"] --> B["Custom Qwen2 forward"]
+    B --> C["FP16 KV arena"]
+    C --> D{"Eviction policy"}
+    D -->|"P_none, P0, P1"| E["Keep, mask or delete<br/>No overwrite"]
+    D -->|"P2, P3"| F["CUDA scrub-and-compact<br/>Verify zero"]
+    D -->|"P4"| G["Full recomputation<br/>PII-free tokens"]
+    F -->|"P3 only"| H["Causal suffix repair"]
+    F -->|"P2"| I["Residual scanner"]
+    E --> I
+    H --> I
+    G --> I
+    I --> J["Eviction report"]
 ```
 
 - **`P2`** compacts surviving rows via the pre-allocated scratch buffer and scrubs both the vacated arena tail and the scratch region.
