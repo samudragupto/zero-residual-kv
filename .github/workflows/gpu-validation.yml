@@ -24,7 +24,7 @@ jobs:
       TORCH_CUDA_ARCH_LIST: "8.9"
       CUDA_HOME: /home/user/.local/cuda-12.4
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Environment doctor
         run: make doctor
