@@ -38,7 +38,7 @@ Individual targets:
 - `make test` — CPU unit tests with ≥80% coverage gate
 - `make test-gpu` — HF parity, CUDA vs fallback byte-for-byte, repair equivalence, residual = 0 hard gate
 - `make bench` — RQ1–RQ3 5-seed suite + Nsight profile -> `results/`
-- `make figures` — regenerates all 4 PNG+PDF figures at 300 dpi -> `figures/`
+- `make figures` — regenerates all 5 PNG+PDF figures at 300 dpi -> `figures/`
 
 ## Option B: Docker (`nvidia/cuda:12.4.1-cudnn-devel-ubuntu22.04`)
 

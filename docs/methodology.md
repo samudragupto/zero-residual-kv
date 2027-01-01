@@ -11,7 +11,7 @@
 - **Synthetic data only:** All PII is generated synthetically per run and labelled `SYNTHETIC`. Canary codes follow the random pattern `SYNTH-XXXX-XXXX` seeded per run to prevent memorization artifacts.
 - **Zero raw PII logging:** `Session.append_text` logs only SHA-256 digests, token counts, and span metadata at INFO level.
 - **Gap-preserving absolute positions:** Keys are stored post-RoPE at their original absolute `position_ids`. Both P3 (`zrkv_scrub_repair`) and P4 (`oracle`) preserve the exact same position IDs so KL divergence isolates residual influence rather than RoPE shifts.
-- **Determinism:** Every run seeds `random`, `numpy`, `torch`, and `torch.cuda` across **5 seeds** (`42, 1337, 2025, 2026, 2027`). All JSON result files embed `seed`, `seeds`, `git_sha`, `gpu_name`, `compute_capability`, `driver_version`, `torch_version`, `cuda_version`, and `peak_vram_mb`.
+- **Determinism:** Every run seeds `random`, `numpy`, `torch`, and `torch.cuda` across **5 seeds** (`[101, 202, 303, 404, 505]`, disjoint from probe-calibration dev seed `999` and earlier v0.1.0 runs). All JSON result files embed `seed`, `seeds`, `git_sha`, `gpu_name`, `compute_capability`, `driver_version`, `torch_version`, `cuda_version`, and `peak_vram_mb`.
 
 ## Models, Licences & Memory Budget
 
@@ -29,7 +29,7 @@
 
 ## Metrics & Statistical Protocol
 
-1. **Eviction latency (RQ1, RQ3):** `torch.cuda.Event(enable_timing=True)` with **20 warm-up iterations** followed by the **median of 100 timed iterations** per `(seed, seq_len, method)`. Hot path performs zero allocations and zero host-sync prior to recording the stop event.
+1. **Eviction latency (RQ1, RQ3):** `torch.cuda.Event(enable_timing=True)` with **20 warm-up iterations** followed by the **median of 100 timed iterations** per `(seed, seq_len, method)` for `P0`, `P1`, PyTorch-native erase, and `P2` (1-pass/3-pass); full-forward `P3` and `P4` timings use **5 warm-up iterations** followed by the **median of 20 timed iterations** per seed. Hot path performs zero allocations and zero host-sync prior to recording the stop event.
 2. **TTFT & decode throughput:** Prefill time-to-first-token (ms) and steady-state greedy decode speed (tokens/s) measured after eviction.
 3. **Residual proof:** 64-bit FNV-1a row hashing across `arena.kv`, `arena.scratch`, and freed P1 `forensic_probes` (without calling `torch.cuda.empty_cache()`). Reports `residual_rows` and `freed_nonzero_bytes`.
    - **Shared Layer-0 Value exclusion:** Because Layer-0 Value vectors (which do not undergo RoPE) are deterministic functions of the token embedding alone, generic whitespace/punctuation tokens (e.g., `' '` inside a spaced card number) produce identical 512-byte hashes at benign and PII positions alike. We therefore define the unique PII fingerprint set as `S_unique = H(pii_rows) \ H(non_pii_rows)` to eliminate benign-token collisions without weakening detection of any unique PII K/V row (all Layer-0 post-RoPE K rows and all Layers 1–27 K/V rows remain tracked).
@@ -44,4 +44,4 @@
 
 - Byte-for-byte equality (`torch.equal` on `.view(torch.uint8)`) between compiled `zrkv._C` CUDA kernels (`sm_89`) and pure-PyTorch `_fallback.py`.
 - Property-based testing via Hypothesis over random lengths, keep-masks, and 1-pass / 3-pass purges.
-- Theoretical occupancy via `cudaOccupancyMaxActiveBlocksPerMultiprocessor`, measured effective DRAM bandwidth vs. RTX 4060 Laptop peak (256 GB/s), and Nsight Compute (`ncu`) CLI output saved in `results/ncu_kernel_profile.txt`.
+- Theoretical occupancy via `cudaOccupancyMaxActiveBlocksPerMultiprocessor`, timing-derived effective DRAM bandwidth vs. RTX 4060 Laptop peak (256 GB/s), and Nsight Compute (`ncu`) status (`ERR_NVGPUCTRPERM` on WSL2/Windows) saved in `results/kernel_throughput_and_occupancy.txt`.
